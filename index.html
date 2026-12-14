@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mini Web Tools · 网页小工具箱</title>
+<meta name="description" content="Free online mini tools: calculator, unit converter, percentage, date difference, password generator, JSON formatter, timestamp converter, BMI. Runs fully in your browser.">
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --text:#1a2233; --muted:#68738a;
+    --accent:#3b6cff; --accent-soft:#e8efff; --border:#e2e7f2;
+    --ok:#0a9d58; --err:#d93025; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text)}
+  header{padding:28px 20px 8px;text-align:center}
+  header h1{margin:0;font-size:26px;letter-spacing:.5px}
+  header p{margin:8px 0 0;color:var(--muted);font-size:14px}
+  nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:18px 16px 4px;max-width:880px;margin:0 auto}
+  nav button{border:1px solid var(--border);background:var(--card);color:var(--text);padding:8px 16px;border-radius:999px;font-size:14px;cursor:pointer;transition:all .15s}
+  nav button:hover{border-color:var(--accent);color:var(--accent)}
+  nav button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  main{max-width:640px;margin:0 auto;padding:18px 16px 40px}
+  section.tool{display:none;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:22px;box-shadow:0 2px 10px rgba(20,30,60,.05)}
+  section.tool.active{display:block}
+  section.tool h2{margin:0 0 16px;font-size:18px}
+  label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+  input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;font-size:15px;background:#fff;color:var(--text);outline:none}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+  textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;min-height:130px;resize:vertical}
+  .row{display:flex;gap:10px}
+  .row>*{flex:1}
+  .btn{background:var(--accent);color:#fff;border:none;padding:10px 18px;border-radius:10px;font-size:15px;cursor:pointer}
+  .btn:hover{opacity:.92}
+  .btn.ghost{background:var(--accent-soft);color:var(--accent)}
+  .result{margin-top:16px;padding:14px;background:var(--accent-soft);border-radius:10px;font-size:16px;word-break:break-all;min-height:20px}
+  .result:empty{display:none}
+  .result .err{color:var(--err)}
+  .hint{font-size:12px;color:var(--muted);margin-top:10px}
+  /* calculator */
+  .calc-display{background:#101828;color:#fff;border-radius:12px;padding:16px;text-align:right;min-height:84px}
+  .calc-expr{font-size:14px;color:#98a5bd;min-height:18px;word-break:break-all}
+  .calc-value{font-size:34px;font-weight:600;word-break:break-all}
+  .calc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+  .calc-grid button{padding:16px 0;font-size:18px;border:1px solid var(--border);border-radius:12px;background:#fff;cursor:pointer}
+  .calc-grid button:hover{border-color:var(--accent)}
+  .calc-grid button.op{background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .calc-grid button.eq{background:var(--accent);color:#fff;font-weight:700}
+  .calc-grid button.wide{grid-column:span 2}
+  .check{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text);margin:8px 0}
+  .check input{width:auto}
+  footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 34px}
+  footer a{color:var(--accent);text-decoration:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧰 Mini Web Tools</h1>
+  <p>网页小工具箱 · 全部在浏览器本地运行，不上传任何数据</p>
+</header>
+
+<nav id="tabs">
+  <button data-tool="calc" class="active">计算器</button>
+  <button data-tool="unit">单位换算</button>
+  <button data-tool="percent">百分比</button>
+  <button data-tool="date">日期差</button>
+  <button data-tool="password">随机密码</button>
+  <button data-tool="json">JSON 格式化</button>
+  <button data-tool="timestamp">时间戳</button>
+  <button data-tool="bmi">BMI</button>
+</nav>
+
+<main>
+  <!-- 计算器 -->
+  <section class="tool active" id="tool-calc">
+    <h2>计算器 Calculator</h2>
+    <div class="calc-display">
+      <div class="calc-expr" id="calcExpr"></div>
+      <div class="calc-value" id="calcValue">0</div>
+    </div>
+    <div class="calc-grid" id="calcGrid">
+      <button class="op" data-k="AC">AC</button>
+      <button class="op" data-k="⌫">⌫</button>
+      <button class="op" data-k="%">%</button>
+      <button class="op" data-k="/">÷</button>
+      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+      <button class="op" data-k="*">×</button>
+      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+      <button class="op" data-k="-">−</button>
+      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+      <button class="op" data-k="+">+</button>
+      <button data-k="(">(</button><button data-k="0">0</button><button data-k=")">)</button>
+      <button class="op" data-k=".">.</button>
+      <button class="wide eq" data-k="=">=</button>
+      <button class="wide" data-k="copy">复制结果</button>
+    </div>
+    <p class="hint">支持键盘输入：数字、+ − * / % ( )、Enter 计算、Backspace 删除、Esc 清空。</p>
+  </section>
+
+  <!-- 单位换算 -->
+  <section class="tool" id="tool-unit">
+    <h2>单位换算 Unit Converter</h2>
+    <label>类别</label>
+    <select id="unitCat">
+      <option value="length">长度</option>
+      <option value="weight">重量</option>
+      <option value="temp">温度</option>
+    </select>
+    <div class="row">
+      <div><label>数值</label><input id="unitVal" type="number" value="1"></div>
+      <div><label>从</label><select id="unitFrom"></select></div>
+      <div><label>到</label><select id="unitTo"></select></div>
+    </div>
+    <div class="result" id="unitResult"></div>
+  </section>
+
+  <!-- 百分比 -->
+  <section class="tool" id="tool-percent">
+    <h2>百分比 Percentage</h2>
+    <div class="row">
+      <div><label>百分比 %</label><input id="pctA" type="number" placeholder="如 15"></div>
+      <div><label>基数</label><input id="pctB" type="number" placeholder="如 200"></div>
+    </div>
+    <div class="result" id="pctResult1"></div>
+    <div class="row">
+      <div><label>原值</label><input id="pctFrom" type="number" placeholder="如 80"></div>
+      <div><label>新值</label><input id="pctTo" type="number" placeholder="如 100"></div>
+    </div>
+    <div class="result" id="pctResult2"></div>
+  </section>
+
+  <!-- 日期差 -->
+  <section class="tool" id="tool-date">
+    <h2>日期差 Date Difference</h2>
+    <div class="row">
+      <div><label>开始日期</label><input id="dateFrom" type="date"></div>
+      <div><label>结束日期</label><input id="dateTo" type="date"></div>
+    </div>
+    <div class="result" id="dateResult"></div>
+    <label>从开始日期加 / 减天数</label>
+    <div class="row">
+      <input id="dateAdd" type="number" placeholder="如 30 或 -7">
+      <button class="btn" id="dateAddBtn">计算</button>
+    </div>
+    <div class="result" id="dateAddResult"></div>
+  </section>
+
+  <!-- 随机密码 -->
+  <section class="tool" id="tool-password">
+    <h2>随机密码 Password Generator</h2>
+    <label>长度：<span id="pwLenLabel">16</span></label>
+    <input id="pwLen" type="range" min="6" max="64" value="16">
+    <label class="check"><input type="checkbox" id="pwLower" checked> 小写字母 a-z</label>
+    <label class="check"><input type="checkbox" id="pwUpper" checked> 大写字母 A-Z</label>
+    <label class="check"><input type="checkbox" id="pwDigit" checked> 数字 0-9</label>
+    <label class="check"><input type="checkbox" id="pwSymbol" checked> 符号 !@#$%^&amp;*</label>
+    <div class="row" style="margin-top:14px">
+      <button class="btn" id="pwGen">生成</button>
+      <button class="btn ghost" id="pwCopy">复制</button>
+    </div>
+    <div class="result" id="pwResult" style="font-family:ui-monospace,Menlo,Consolas,monospace"></div>
+    <p class="hint">使用浏览器加密随机数生成，密码不会离开你的设备。</p>
+  </section>
+
+  <!-- JSON -->
+  <section class="tool" id="tool-json">
+    <h2>JSON 格式化 JSON Formatter</h2>
+    <label>输入 JSON</label>
+    <textarea id="jsonIn" placeholder='{"name":"example","list":[1,2,3]}'></textarea>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" id="jsonFormat">格式化</button>
+      <button class="btn ghost" id="jsonMinify">压缩</button>
+      <button class="btn ghost" id="jsonCopy">复制结果</button>
+    </div>
+    <label>结果</label>
+    <textarea id="jsonOut" readonly></textarea>
+    <div class="result" id="jsonMsg"></div>
+  </section>
+
+  <!-- 时间戳 -->
+  <section class="tool" id="tool-timestamp">
+    <h2>时间戳转换 Timestamp</h2>
+    <label>Unix 时间戳（秒或毫秒）</label>
+    <div class="row">
+      <input id="tsIn" type="number" placeholder="如 1765684800">
+      <button class="btn" id="tsNow">现在</button>
+    </div>
+    <div class="result" id="tsResult"></div>
+    <label>日期时间 → 时间戳</label>
+    <input id="tsDate" type="datetime-local">
+    <div class="result" id="tsDateResult"></div>
+  </section>
+
+  <!-- BMI -->
+  <section class="tool" id="tool-bmi">
+    <h2>BMI 计算</h2>
+    <div class="row">
+      <div><label>身高（cm）</label><input id="bmiH" type="number" placeholder="如 170"></div>
+      <div><label>体重（kg）</label><input id="bmiW" type="number" placeholder="如 65"></div>
+    </div>
+    <div class="result" id="bmiResult"></div>
+    <p class="hint">参考范围：&lt;18.5 偏瘦 · 18.5–23.9 正常 · 24–27.9 超重 · ≥28 肥胖（中国成人标准）。</p>
+  </section>
+</main>
+
+<footer>
+  开源项目 · <a href="https://github.com/acebaoge/mini-web-tools" target="_blank" rel="noopener">GitHub 仓库</a> · 纯前端，无追踪
+</footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const fmt = n => {
+  if (!isFinite(n)) return "错误";
+  const r = Math.round(n * 1e10) / 1e10;
+  return String(r);
+};
+
+/* ---------- tabs ---------- */
+document.querySelectorAll("#tabs button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b === btn));
+    document.querySelectorAll("section.tool").forEach(s =>
+      s.classList.toggle("active", s.id === "tool-" + btn.dataset.tool));
+  });
+});
+
+/* ---------- calculator: safe recursive-descent parser, no eval ---------- */
+let expr = "";
+function tokenize(s){
+  const tokens = []; let i = 0;
+  while (i < s.length){
+    const c = s[i];
+    if (c === " "){ i++; continue; }
+    if (/[0-9.]/.test(c)){
+      let num = "";
+      while (i < s.length && /[0-9.]/.test(s[i])) num += s[i++];
+      if ((num.match(/\./g) || []).length > 1) throw new Error("数字格式错误");
+      tokens.push({t:"num", v:parseFloat(num)});
+    } else if ("+-*/%()".includes(c)){
+      tokens.push({t:c}); i++;
+    } else throw new Error("非法字符 " + c);
+  }
+  return tokens;
+}
+function evaluate(s){
+  const tokens = tokenize(s); let pos = 0;
+  const peek = () => tokens[pos];
+  function parseExpr(){
+    let v = parseTerm();
+    while (peek() && (peek().t === "+" || peek().t === "-")){
+      const op = tokens[pos++].t, rhs = parseTerm();
+      v = op === "+" ? v + rhs : v - rhs;
+    }
+    return v;
+  }
+  function parseTerm(){
+    let v = parseFactor();
+    while (peek() && ["*","/","%"].includes(peek().t)){
+      const op = tokens[pos++].t, rhs = parseFactor();
+      if (op === "*") v *= rhs;
+      else if (op === "/"){ if (rhs === 0) throw new Error("不能除以 0"); v /= rhs; }
+      else { if (rhs === 0) throw new Error("不能对 0 取余"); v %= rhs; }
+    }
+    return v;
+  }
+  function parseFactor(){
+    const tk = peek();
+    if (!tk) throw new Error("表达式不完整");
+    if (tk.t === "-"){ pos++; return -parseFactor(); }
+    if (tk.t === "+"){ pos++; return parseFactor(); }
+    if (tk.t === "("){
+      pos++; const v = parseExpr();
+      if (!peek() || peek().t !== ")") throw new Error("括号不配对");
+      pos++; return v;
+    }
+    if (tk.t === "num"){ pos++; return tk.v; }
+    throw new Error("表达式错误");
+  }
+  const v = parseExpr();
+  if (pos !== tokens.length) throw new Error("表达式错误");
+  return v;
+}
+function calcRender(){
+  $("calcExpr").textContent = expr.replace(/\*/g,"×").replace(/\//g,"÷").replace(/-/g,"−");
+  if (!expr){ $("calcValue").textContent = "0"; return; }
+  try { $("calcValue").textContent = fmt(evaluate(expr)); }
+  catch(e){ $("calcValue").textContent = "…"; }
+}
+function calcKey(k){
+  if (k === "AC") expr = "";
+  else if (k === "⌫") expr = expr.slice(0,-1);
+  else if (k === "="){
+    try { expr = fmt(evaluate(expr)); } catch(e){ $("calcValue").textContent = e.message; return; }
+  }
+  else if (k === "copy"){
+    navigator.clipboard && navigator.clipboard.writeText($("calcValue").textContent);
+    return;
+  }
+  else expr += k;
+  calcRender();
+}
+$("calcGrid").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (b) calcKey(b.dataset.k);
+});
+document.addEventListener("keydown", e => {
+  if (!$("tool-calc").classList.contains("active")) return;
+  if (/^[0-9.+\-*/%()]$/.test(e.key)) calcKey(e.key);
+  else if (e.key === "Enter" || e.key === "="){ e.preventDefault(); calcKey("="); }
+  else if (e.key === "Backspace") calcKey("⌫");
+  else if (e.key === "Escape") calcKey("AC");
+});
+
+/* ---------- unit converter ---------- */
+const UNITS = {
+  length:{base:"m", units:{mm:0.001,cm:0.01,m:1,km:1000,"英寸 inch":0.0254,"英尺 ft":0.3048,"英里 mile":1609.344,"里":500}},
+  weight:{base:"kg", units:{g:0.001,kg:1,"斤":0.5,"磅 lb":0.45359237,"盎司 oz":0.028349523125,t:1000}},
+  temp:{base:"C", units:{"摄氏 °C":"C","华氏 °F":"F","开尔文 K":"K"}}
+};
+function fillUnits(){
+  const cat = UNITS[$("unitCat").value];
+  const names = Object.keys(cat.units);
+  for (const sel of [$("unitFrom"), $("unitTo")]){
+    sel.innerHTML = names.map(n => `<option>${n}</option>`).join("");
+  }
+  $("unitTo").selectedIndex = Math.min(1, names.length - 1);
+  convertUnit();
+}
+function convertUnit(){
+  const cat = UNITS[$("unitCat").value];
+  const val = parseFloat($("unitVal").value);
+  const from = $("unitFrom").value, to = $("unitTo").value;
+  if (isNaN(val)){ $("unitResult").textContent = ""; return; }
+  let out;
+  if ($("unitCat").value === "temp"){
+    let c = cat.units[from] === "C" ? val : cat.units[from] === "F" ? (val - 32) * 5/9 : val - 273.15;
+    out = cat.units[to] === "C" ? c : cat.units[to] === "F" ? c * 9/5 + 32 : c + 273.15;
+  } else {
+    out = val * cat.units[from] / cat.units[to];
+  }
+  $("unitResult").textContent = `${fmt(val)} ${from} = ${fmt(out)} ${to}`;
+}
+["unitCat"].forEach(id => $(id).addEventListener("change", fillUnits));
+["unitVal","unitFrom","unitTo"].forEach(id => $(id).addEventListener("input", convertUnit));
+fillUnits();
+
+/* ---------- percentage ---------- */
+function percentCalc(){
+  const a = parseFloat($("pctA").value), b = parseFloat($("pctB").value);
+  $("pctResult1").textContent = (!isNaN(a) && !isNaN(b))
+    ? `${fmt(b)} 的 ${fmt(a)}% = ${fmt(b * a / 100)}` : "";
+  const f = parseFloat($("pctFrom").value), t = parseFloat($("pctTo").value);
+  if (!isNaN(f) && !isNaN(t) && f !== 0){
+    const ch = (t - f) / Math.abs(f) * 100;
+    $("pctResult2").textContent =
+      `从 ${fmt(f)} 到 ${fmt(t)}：${ch >= 0 ? "增长" : "下降"} ${fmt(Math.abs(ch))}%（差值 ${fmt(t - f)}）`;
+  } else $("pctResult2").textContent = "";
+}
+["pctA","pctB","pctFrom","pctTo"].forEach(id => $(id).addEventListener("input", percentCalc));
+
+/* ---------- date difference ---------- */
+function parseDate(id){
+  const v = $(id).value; if (!v) return null;
+  const [y,m,d] = v.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+function dateCalc(){
+  const a = parseDate("dateFrom"), b = parseDate("dateTo");
+  if (!a || !b){ $("dateResult").textContent = ""; return; }
+  const days = Math.round((b - a) / 86400000);
+  const weeks = Math.floor(Math.abs(days) / 7), rem = Math.abs(days) % 7;
+  $("dateResult").textContent =
+    `相差 ${days} 天（约 ${weeks} 周 ${rem} 天）`;
+}
+["dateFrom","dateTo"].forEach(id => $(id).addEventListener("input", dateCalc));
+$("dateAddBtn").addEventListener("click", () => {
+  const a = parseDate("dateFrom"), n = parseInt($("dateAdd").value, 10);
+  if (!a || isNaN(n)){ $("dateAddResult").textContent = "请先选开始日期并填天数"; return; }
+  const d = new Date(a); d.setDate(d.getDate() + n);
+  const wk = "日一二三四五六"[d.getDay()];
+  $("dateAddResult").textContent =
+    `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}（星期${wk}）`;
+});
+
+/* ---------- password generator ---------- */
+function genPassword(){
+  const sets = [];
+  if ($("pwLower").checked) sets.push("abcdefghijkmnpqrstuvwxyz");
+  if ($("pwUpper").checked) sets.push("ABCDEFGHJKLMNPQRSTUVWXYZ");
+  if ($("pwDigit").checked) sets.push("23456789");
+  if ($("pwSymbol").checked) sets.push("!@#$%^&*");
+  if (!sets.length){ $("pwResult").innerHTML = '<span class="err">至少选一类字符</span>'; return; }
+  const len = parseInt($("pwLen").value, 10);
+  const all = sets.join("");
+  const rand = n => {
+    const buf = new Uint32Array(1);
+    const limit = Math.floor(0xFFFFFFFF / n) * n;
+    do { crypto.getRandomValues(buf); } while (buf[0] >= limit);
+    return buf[0] % n;
+  };
+  const chars = sets.map(s => s[rand(s.length)]);
+  while (chars.length < len) chars.push(all[rand(all.length)]);
+  for (let i = chars.length - 1; i > 0; i--){
+    const j = rand(i + 1); [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  $("pwResult").textContent = chars.slice(0, len).join("");
+}
+$("pwLen").addEventListener("input", () => $("pwLenLabel").textContent = $("pwLen").value);
+$("pwGen").addEventListener("click", genPassword);
+$("pwCopy").addEventListener("click", () => {
+  if ($("pwResult").textContent) navigator.clipboard.writeText($("pwResult").textContent);
+});
+genPassword();
+
+/* ---------- JSON ---------- */
+function jsonRun(minify){
+  const src = $("jsonIn").value.trim();
+  if (!src){ $("jsonMsg").textContent = ""; $("jsonOut").value = ""; return; }
+  try {
+    const obj = JSON.parse(src);
+    $("jsonOut").value = minify ? JSON.stringify(obj) : JSON.stringify(obj, null, 2);
+    $("jsonMsg").textContent = "✓ 合法 JSON";
+  } catch(e){
+    $("jsonOut").value = "";
+    $("jsonMsg").innerHTML = '<span class="err">✗ ' + e.message + "</span>";
+  }
+}
+$("jsonFormat").addEventListener("click", () => jsonRun(false));
+$("jsonMinify").addEventListener("click", () => jsonRun(true));
+$("jsonCopy").addEventListener("click", () => {
+  if ($("jsonOut").value) navigator.clipboard.writeText($("jsonOut").value);
+});
+
+/* ---------- timestamp ---------- */
+function tsCalc(){
+  const v = parseFloat($("tsIn").value);
+  if (isNaN(v)){ $("tsResult").textContent = ""; return; }
+  const ms = Math.abs(v) < 1e12 ? v * 1000 : v;
+  const d = new Date(ms);
+  $("tsResult").textContent = isNaN(d)
+    ? "无效时间戳"
+    : `本地时间：${d.toLocaleString("zh-CN",{hour12:false})} · UTC：${d.toISOString()}`;
+}
+$("tsIn").addEventListener("input", tsCalc);
+$("tsNow").addEventListener("click", () => {
+  $("tsIn").value = Math.floor(Date.now() / 1000); tsCalc();
+});
+$("tsDate").addEventListener("input", () => {
+  const v = $("tsDate").value;
+  if (!v){ $("tsDateResult").textContent = ""; return; }
+  const ms = new Date(v).getTime();
+  $("tsDateResult").textContent = `秒：${Math.floor(ms/1000)} · 毫秒：${ms}`;
+});
+
+/* ---------- BMI ---------- */
+function bmiCalc(){
+  const h = parseFloat($("bmiH").value), w = parseFloat($("bmiW").value);
+  if (!(h > 0) || !(w > 0)){ $("bmiResult").textContent = ""; return; }
+  const bmi = w / Math.pow(h / 100, 2);
+  const cat = bmi < 18.5 ? "偏瘦" : bmi < 24 ? "正常" : bmi < 28 ? "超重" : "肥胖";
+  $("bmiResult").textContent = `BMI = ${bmi.toFixed(1)}（${cat}）`;
+}
+["bmiH","bmiW"].forEach(id => $(id).addEventListener("input", bmiCalc));
+</script>
+</body>
+</html>
